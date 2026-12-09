@@ -1,0 +1,96 @@
+<resources>
+    <string name="app_name">USMAN TV</string>
+
+    <!-- Brand -->
+    <string name="brand_wordmark">UTV</string>
+    <string name="brand_tagline">Cinematic Streaming</string>
+
+    <!-- Left Sidebar & Mobile Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_tv_shows">TV Shows</string>
+    <string name="nav_classics">Classics</string>
+    <string name="nav_genres">Genres</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_watchlist">Watchlist</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Actions -->
+    <string name="action_play">Play</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_play_episode">Play Episode</string>
+    <string name="action_more_info">More Info</string>
+    <string name="action_add_watchlist">Watchlist</string>
+    <string name="action_in_watchlist">In Watchlist</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_next_episode">Next Episode</string>
+    <string name="action_prev_episode">Previous</string>
+
+    <!-- Stream Availability -->
+    <string name="stream_resolving">Resolving authorized stream…</string>
+    <string name="stream_unavailable_title">No Authorized Stream Available</string>
+    <string name="stream_unavailable_body">No verified direct HLS, DASH, or MP4 stream could be resolved for in-app playback right now.</string>
+    <string name="player_error_title">Playback Interrupted</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search movies, series, languages…</string>
+    <string name="search_empty_title">No matching titles found</string>
+    <string name="search_empty_subtitle">Try searching for Telugu, Hindi, sci-fi, Tears of Steel, NASA, or classic TV series.</string>
+
+    <!-- Watchlist -->
+    <string name="watchlist_title">Watchlist</string>
+    <string name="watchlist_empty_title">Your watchlist is empty</string>
+    <string name="watchlist_empty_subtitle">Save movies and series to pick up anytime across sessions.</string>
+
+    <!-- Genres & Discovery -->
+    <string name="genres_title">Genres &amp; Languages</string>
+    <string name="genres_subtitle">Explore playable Telugu, Hindi &amp; English cinema, Open Movies, documentaries &amp; classic TV.</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_title">Profile</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_platform_mode">Interface Mode</string>
+    <string name="settings_preferred_audio">Preferred Audio</string>
+    <string name="settings_subtitles">Default Subtitles</string>
+    <string name="settings_quality">Target Quality</string>
+    <string name="settings_clear_history">Clear Watch History</string>
+    <string name="settings_providers_title">Authorized In-App Streaming Providers</string>
+    <string name="settings_providers_body">All playback runs natively inside UTV using Media3/ExoPlayer from your connected Jellyfin server and authorized open-licence providers: Modern Open Cinema (Blender Studio PeerTube HLS/MP4), Open Cinema (CC BY HLS/DASH), NASA HD, Wikimedia Commons, and Internet Archive public-domain movies &amp; classic TV.</string>
+
+    <!-- Jellyfin Integration -->
+    <string name="nav_jellyfin">Jellyfin</string>
+    <string name="jellyfin_connect_title">Connect Jellyfin Server</string>
+    <string name="jellyfin_connect_subtitle">Sign in to your personal Jellyfin server over HTTPS to browse movies, TV shows, continue watching, and stream natively with Media3.</string>
+    <string name="jellyfin_server_url_label">Server URL (HTTPS)</string>
+    <string name="jellyfin_server_url_placeholder">https://jellyfin.yourdomain.com</string>
+    <string name="jellyfin_username_label">Username</string>
+    <string name="jellyfin_password_label">Password</string>
+    <string name="jellyfin_test_server">Test Connection</string>
+    <string name="jellyfin_sign_in">Sign In to Jellyfin</string>
+    <string name="jellyfin_refresh">Refresh</string>
+    <string name="jellyfin_disconnect">Disconnect</string>
+    <string name="jellyfin_search_placeholder">Search your Jellyfin library…</string>
+    <string name="jellyfin_https_note">Credentials are encrypted with Android Keystore AES-256-GCM. Passwords are never saved locally and HTTPS is required for server connections.</string>
+
+    <!-- TMDB Official Attribution -->
+    <string name="tmdb_attribution_title">About &amp; TMDB API Attribution</string>
+    <string name="tmdb_attribution_notice">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+
+    <!-- UTV Extension Manager (GitHub-Only) -->
+    <string name="nav_extensions">Extensions</string>
+    <string name="extensions_title">UTV Extension Manager</string>
+    <string name="extensions_subtitle">Public GitHub repository extension store, declarative manifest inspector, health checker &amp; update manager.</string>
+    <string name="extensions_github_input_label">Public GitHub Repository HTTPS URL</string>
+    <string name="extensions_github_input_placeholder">https://github.com/owner/repository</string>
+    <string name="extensions_action_inspect">Inspect GitHub Repo</string>
+    <string name="extensions_action_install">Install Extension</string>
+    <string name="extensions_action_uninstall">Uninstall</string>
+    <string name="extensions_action_update">Update Extension</string>
+    <string name="extensions_action_check_updates">Check Updates</string>
+    <string name="extensions_action_health_check">Run Health Check</string>
+    <string name="extensions_security_note">GitHub HTTPS repositories are the only discovery source. Dynamic code execution (.apk, .dex, .jar) is strictly prohibited.</string>
+</resources>

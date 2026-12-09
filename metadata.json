@@ -1,0 +1,6 @@
+{
+  "name": "USMAN TV",
+  "description": "Premium frosted-coated OTT streaming interface built for Android TV and Android phones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
