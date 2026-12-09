@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.nio.file.Files
 
 plugins {
   alias(libs.plugins.android.application)
@@ -63,7 +64,67 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      all {
+        val repoId = System.getProperty("robolectric.dependency.repo.id") ?: "mavenCentral"
+        val repoUrl = System.getProperty("robolectric.dependency.repo.url") ?: "https://repo.maven.apache.org/maven2"
+        it.systemProperty("robolectric.dependency.repo.id", repoId)
+        it.systemProperty("robolectric.dependency.repo.url", repoUrl)
+
+        // Preserve any proxy or opt-in test properties passed to Gradle
+        listOf(
+          "http.proxyHost",
+          "http.proxyPort",
+          "https.proxyHost",
+          "https.proxyPort",
+          "robolectric.dependency.proxy.host",
+          "robolectric.dependency.proxy.port",
+          "utv.runLiveTmdbTest",
+        ).forEach { propKey ->
+          System.getProperty(propKey)?.takeIf { v -> v.isNotBlank() }?.let { v ->
+            it.systemProperty(propKey, v)
+          }
+        }
+
+        // Only enable local-only Robolectric resolution when all required runtime artifacts
+        // (SDK 34: 14-robolectric-10818077-i7, SDK 36: 16-robolectric-13921718-i7) are verified present
+        val m2RobolectricDir = File(System.getProperty("user.home"), ".m2/repository/org/robolectric/android-all-instrumented")
+        val flatJarsDir = File(System.getProperty("user.home"), ".m2/repository/org/robolectric/flat-jars")
+        val requiredVersions = listOf("14-robolectric-10818077-i7", "16-robolectric-13921718-i7")
+        val allArtifactsPresent = requiredVersions.all { ver ->
+          val dir = File(m2RobolectricDir, ver)
+          val jar = File(dir, "android-all-instrumented-$ver.jar")
+          val jarSha = File(dir, "android-all-instrumented-$ver.jar.sha512")
+          val pom = File(dir, "android-all-instrumented-$ver.pom")
+          val pomSha = File(dir, "android-all-instrumented-$ver.pom.sha512")
+          jar.isFile && jar.length() > 100_000_000L &&
+            jarSha.isFile && jarSha.length() >= 128L &&
+            pom.isFile && pom.length() > 100L &&
+            pomSha.isFile && pomSha.length() >= 128L
+        }
+        if (allArtifactsPresent) {
+          flatJarsDir.mkdirs()
+          requiredVersions.forEach { ver ->
+            val srcJar = File(File(m2RobolectricDir, ver), "android-all-instrumented-$ver.jar")
+            val dstJar = File(flatJarsDir, "android-all-instrumented-$ver.jar")
+            if (!dstJar.exists() && srcJar.isFile) {
+              try {
+                Files.createSymbolicLink(dstJar.toPath(), srcJar.toPath())
+              } catch (_: Exception) {
+                srcJar.copyTo(dstJar, overwrite = true)
+              }
+            }
+          }
+          it.systemProperty("robolectric.dependency.dir", flatJarsDir.absolutePath)
+          it.systemProperty("robolectric.offline", "true")
+        } else {
+          it.systemProperty("robolectric.offline", "false")
+        }
+      }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

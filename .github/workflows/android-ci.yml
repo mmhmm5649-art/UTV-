@@ -34,15 +34,18 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      # 1. Checkout
       - name: Checkout UTV repository
         uses: actions/checkout@v4
 
+      # 2. Set up JDK 21
       - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "21"
 
+      # 3. Set up Android SDK (without obsolete 'tools' package)
       - name: Set up Android SDK (exclude obsolete 'tools' package)
         uses: android-actions/setup-android@v3
         with:
@@ -60,11 +63,24 @@ jobs:
           "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
           "$SDKMANAGER_BIN" --install "platforms;android-36.1" || true
 
+      # 4. Restore Gradle and Robolectric caches
+      - name: Restore Robolectric Maven artifacts cache (~/.m2/repository)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-robolectric-m2-4.16.1-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts', 'scripts/prefetch-robolectric-artifacts.sh') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-m2-4.16.1-
+            ${{ runner.os }}-robolectric-m2-
+
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Ensure gradlew is executable
-        run: chmod +x ./gradlew
+      # 5. Prepare required Robolectric runtime artifacts, signing keystore, and .env
+      - name: Prepare required Robolectric runtime artifacts (SDK 34 & SDK 36)
+        run: |
+          chmod +x ./gradlew ./scripts/prefetch-robolectric-artifacts.sh
+          ./scripts/prefetch-robolectric-artifacts.sh
 
       - name: Restore debug.keystore for debug APK signing
         run: |
@@ -110,24 +126,29 @@ jobs:
           fi
           echo "tmdb_secrets_configured=$HAS_SECRETS" >> "$GITHUB_OUTPUT"
 
+      # 6. Run deterministic unit and Robolectric tests
       - name: Run UTV Unit & Robolectric Tests (Deterministic, Offline-Safe)
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
+      # 7. Run optional live TMDB integration test only when configured
       - name: Run Opt-In Live TMDB Integration Test (when enabled and secrets are present)
         if: steps.prepare_env.outputs.tmdb_secrets_configured == 'true' && github.event.inputs.run_live_tmdb_test == 'true'
         env:
           UTV_RUN_LIVE_TMDB_TEST: "true"
         run: ./gradlew :app:testDebugUnitTest --tests "com.example.TmdbIntegrationUnitTest.liveTmdbEndpointConnectivity_optInIntegrationTest" --rerun-tasks --no-daemon
 
+      # 8. Build debug APK
       - name: Build UTV Installable Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      # 9. Verify APK output
       - name: Verify generated APK output
         run: |
-          test -f app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/debug/app-debug.apk
           ls -lh app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
 
+      # 10. Upload APK artifact
       - name: Upload UTV Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -136,6 +157,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # 11. Upload test reports even when tests fail
       - name: Upload Unit Test Reports
         if: always()
         uses: actions/upload-artifact@v4
