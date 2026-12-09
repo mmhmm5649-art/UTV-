@@ -39,13 +39,22 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Set up Android SDK (API 36 / 36.1 & Build-Tools 36.0.0)
+      - name: Set up Android SDK (exclude obsolete 'tools' package)
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
 
-      - name: Install required Android SDK platforms and build-tools
+      - name: Verify ANDROID_HOME, sdkmanager paths, and SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platform-tools" "build-tools;36.0.0" "platforms;android-36" "platforms;android-36.1"
+          export ANDROID_SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER_BIN="$(command -v sdkmanager || echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager")"
+          echo "Using sdkmanager at: $SDKMANAGER_BIN"
+          yes | "$SDKMANAGER_BIN" --licenses > /dev/null || true
+          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          "$SDKMANAGER_BIN" --install "platforms;android-36.1" || true
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
