@@ -15,6 +15,10 @@ on:
         description: "Optional note for manual UTV build run"
         required: false
         default: "Manual workflow_dispatch trigger"
+      run_live_tmdb_test:
+        description: "Run opt-in live TMDB network integration test (requires TMDB secrets)"
+        required: false
+        default: "false"
 
 permissions:
   contents: read
@@ -82,25 +86,38 @@ jobs:
           fi
 
       - name: Prepare .env for Secrets Gradle Plugin (without logging secrets)
+        id: prepare_env
         env:
           TMDB_API_KEY_SECRET: ${{ secrets.TMDB_API_KEY }}
           TMDB_READ_ACCESS_TOKEN_SECRET: ${{ secrets.TMDB_READ_ACCESS_TOKEN }}
         run: |
           set +x
           cp .env.example .env
+          HAS_SECRETS="false"
           if [ -n "$TMDB_API_KEY_SECRET" ]; then
+            echo "::add-mask::$TMDB_API_KEY_SECRET"
             grep -v '^TMDB_API_KEY=' .env > .env.tmp || true
             printf 'TMDB_API_KEY=%s\n' "$TMDB_API_KEY_SECRET" >> .env.tmp
             mv .env.tmp .env
+            HAS_SECRETS="true"
           fi
           if [ -n "$TMDB_READ_ACCESS_TOKEN_SECRET" ]; then
+            echo "::add-mask::$TMDB_READ_ACCESS_TOKEN_SECRET"
             grep -v '^TMDB_READ_ACCESS_TOKEN=' .env > .env.tmp || true
             printf 'TMDB_READ_ACCESS_TOKEN=%s\n' "$TMDB_READ_ACCESS_TOKEN_SECRET" >> .env.tmp
             mv .env.tmp .env
+            HAS_SECRETS="true"
           fi
+          echo "tmdb_secrets_configured=$HAS_SECRETS" >> "$GITHUB_OUTPUT"
 
-      - name: Run UTV Unit & Robolectric Tests
+      - name: Run UTV Unit & Robolectric Tests (Deterministic, Offline-Safe)
         run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Run Opt-In Live TMDB Integration Test (when enabled and secrets are present)
+        if: steps.prepare_env.outputs.tmdb_secrets_configured == 'true' && github.event.inputs.run_live_tmdb_test == 'true'
+        env:
+          UTV_RUN_LIVE_TMDB_TEST: "true"
+        run: ./gradlew :app:testDebugUnitTest --tests "com.example.TmdbIntegrationUnitTest.liveTmdbEndpointConnectivity_optInIntegrationTest" --rerun-tasks --no-daemon
 
       - name: Build UTV Installable Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
