@@ -1,0 +1,120 @@
+name: UTV Android CI & APK Build
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      build_reason:
+        description: "Optional note for manual UTV build run"
+        required: false
+        default: "Manual workflow_dispatch trigger"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build UTV Debug APK & Run Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout UTV repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Android SDK (API 36 / 36.1 & Build-Tools 36.0.0)
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK platforms and build-tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platform-tools" "build-tools;36.0.0" "platforms;android-36" "platforms;android-36.1"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x ./gradlew
+
+      - name: Restore debug.keystore for debug APK signing
+        run: |
+          set +x
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Prepare .env for Secrets Gradle Plugin (without logging secrets)
+        env:
+          TMDB_API_KEY_SECRET: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_ACCESS_TOKEN_SECRET: ${{ secrets.TMDB_READ_ACCESS_TOKEN }}
+        run: |
+          set +x
+          cp .env.example .env
+          if [ -n "$TMDB_API_KEY_SECRET" ]; then
+            grep -v '^TMDB_API_KEY=' .env > .env.tmp || true
+            printf 'TMDB_API_KEY=%s\n' "$TMDB_API_KEY_SECRET" >> .env.tmp
+            mv .env.tmp .env
+          fi
+          if [ -n "$TMDB_READ_ACCESS_TOKEN_SECRET" ]; then
+            grep -v '^TMDB_READ_ACCESS_TOKEN=' .env > .env.tmp || true
+            printf 'TMDB_READ_ACCESS_TOKEN=%s\n' "$TMDB_READ_ACCESS_TOKEN_SECRET" >> .env.tmp
+            mv .env.tmp .env
+          fi
+
+      - name: Run UTV Unit & Robolectric Tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build UTV Installable Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Verify generated APK output
+        run: |
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload UTV Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: utv-app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Unit Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: utv-unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 14
